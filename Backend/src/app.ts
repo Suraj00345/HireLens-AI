@@ -1,0 +1,58 @@
+import express, { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import morgan from 'morgan';
+
+dotenv.config();
+
+const app = express();
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+
+//HTTP request logger
+app.use(morgan('dev'));
+
+// Built-in body parsers
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Static folder for uploaded files
+// app.use('/uploads', express.static(path.resolve('uploads')));
+
+// Health check route
+app.get('/', (req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    message: "I'm Alive Bro.... HireLens AI server is running",
+  });
+});
+
+// API routes
+// app.use("/api/auth", authRoutes);
+// app.use("/api/resume", resumeRoutes);
+
+// 404 handler
+app.use((req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found',
+  });
+});
+
+// Global error handler
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error('Server Error:', err);
+
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal server error',
+  });
+});
+
+export default app;
