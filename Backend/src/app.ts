@@ -1,8 +1,13 @@
-import express, { Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import path from 'path';
-import morgan from 'morgan';
+import express, { Request, Response, NextFunction } from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import path from "path";
+import morgan from "morgan";
+
+import authRoutes from "./routes/auth.routes";
+import resumeRoutes from "./routes/resume.routes";
+import chatRoutes from "./routes/chat.routes";
+import interviewRoutes from "./routes/interview.routes";
 
 dotenv.config();
 
@@ -10,23 +15,23 @@ const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true,
-  })
+  }),
 );
 
 //HTTP request logger
-app.use(morgan('dev'));
+app.use(morgan("dev"));
 
 // Built-in body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Static folder for uploaded files
-// app.use('/uploads', express.static(path.resolve('uploads')));
+app.use("/uploads", express.static(path.resolve("uploads")));
 
 // Health check route
-app.get('/', (req: Request, res: Response) => {
+app.get("/", (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "I'm Alive Bro.... HireLens AI server is running",
@@ -34,24 +39,26 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 // API routes
-// app.use("/api/auth", authRoutes);
-// app.use("/api/resume", resumeRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/resume", resumeRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/interview", interviewRoutes);
 
 // 404 handler
 app.use((req: Request, res: Response) => {
   res.status(404).json({
     success: false,
-    message: 'Route not found',
+    message: "Route not found",
   });
 });
 
 // Global error handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error('Server Error:', err);
+  console.error("Server Error:", err);
 
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || 'Internal server error',
+    message: err.message || "Internal server error",
   });
 });
 

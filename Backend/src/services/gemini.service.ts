@@ -152,3 +152,100 @@ Do not invent experience for the candidate.
 
   return JSON.parse(response.text || "{}");
 };
+
+//Chat with AI
+export const chatWithAI = async (
+  resumeText: string,
+  question: string,
+  conversationHistory: { role: string; content: string }[],
+) => {
+  const history = conversationHistory
+    .map(
+      (message) =>
+        `${message.role === "assistant" ? "Assistant" : "User"}: ${message.content}`,
+    )
+    .join("\n");
+
+  const prompt = `
+You are HireLens AI, a helpful resume and career assistant.
+
+Answer the user's questions using their resume as context.
+
+RESUME:
+${resumeText}
+
+CONVERSATION HISTORY:
+${history}
+
+CURRENT QUESTION:
+${question}
+
+Instructions:
+- Give practical and clear answers.
+- Focus on the user's resume and career.
+- Do not invent experience or skills.
+- If something is missing from the resume, say so.
+- Give examples when useful.
+`;
+
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: prompt,
+    config: {
+      temperature: 0.4,
+    },
+  });
+  return response.text || "Sorry, I couldn't generate a response.";
+};
+
+//evaluate interview answer
+export const evaluateInterviewAnswer = async (
+  question: string,
+  answer: string,
+  jobRole: string,
+) => {
+  const prompt = `
+You are an experienced technical interviewer.
+
+Evaluate the candidate's interview answer.
+
+JOB ROLE:
+${jobRole}
+
+QUESTION:
+${question}
+
+CANDIDATE ANSWER:
+${answer}
+
+Return ONLY valid JSON in this format:
+
+{
+  "score": 75,
+  "rating": "Good",
+  "strengths": ["Clear explanation"],
+  "improvements": ["Add a practical example"],
+  "idealAnswer": "A better structured answer",
+  "feedback": "Overall feedback"
+}
+
+Rules:
+- Score must be between 0 and 100.
+- Be honest and constructive.
+- Evaluate technical accuracy, clarity and completeness.
+- Do not reward incorrect information.
+`;
+
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      temperature: 0.2,
+    },
+  });
+
+  return JSON.parse(response.text || "{}");
+};
+
+

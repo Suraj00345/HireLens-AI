@@ -5,6 +5,8 @@ export interface IInterviewQuestion extends Document {
   question: string;
   suggestedAnswer: string;
   difficulty: "Easy" | "Medium" | "Hard";
+  userAnswer?: string;
+  evaluation?: Record<string, any>;
 }
 
 const interviewQuestionSchema = new Schema<IInterviewQuestion>(
@@ -28,6 +30,16 @@ const interviewQuestionSchema = new Schema<IInterviewQuestion>(
       type: String,
       enum: ["Easy", "Medium", "Hard"],
       default: "Medium",
+    },
+
+    userAnswer: {
+      type: String,
+      default: "",
+    },
+
+    evaluation: {
+      type: Schema.Types.Mixed,
+      default: null,
     },
   },
   {
