@@ -1,7 +1,11 @@
 import express from "express";
-
-import authMiddleware from "../middleware/auth.middleware";
 import upload from "../middleware/upload.middleware";
+import authMiddleware from "../middleware/auth.middleware";
+import {
+  generalLimiter,
+  aiLimiter,
+  uploadLimiter,
+} from "../middleware/rateLimit.middleware";
 
 import {
   analyzeResumeController,
@@ -18,19 +22,25 @@ const router = express.Router();
 router.use(authMiddleware);
 
 //analyze uploaded resume
-router.post("/analyze", upload.single("resume"), analyzeResumeController);
+router.post(
+  "/analyze",
+  uploadLimiter,
+  aiLimiter,
+  upload.single("resume"),
+  analyzeResumeController,
+);
 
 //Resume history
-router.get("/history", getResumeHistory);
+router.get("/history", generalLimiter, getResumeHistory);
 
 //get individual analysis
-router.get("/:id", getResumeAnalysis);
+router.get("/:id", generalLimiter, getResumeAnalysis);
 
 //delete analysis
-router.delete("/:id", deleteResumeAnalysis);
+router.delete("/:id", generalLimiter, deleteResumeAnalysis);
 
 //improve resume
-router.post("/improve/:id", improveResumeController);
+router.post("/improve/:id", aiLimiter, improveResumeController);
 
 //Generate interview questions
 router.post("/interview/:id", generateInterviewController);

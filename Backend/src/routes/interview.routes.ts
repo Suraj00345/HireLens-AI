@@ -1,7 +1,6 @@
 import express from "express";
-
 import authMiddleware from "../middleware/auth.middleware";
-
+import { aiLimiter } from "../middleware/rateLimit.middleware";
 import {
   generateQuestions,
   getQuestions,
@@ -11,11 +10,11 @@ import {
 const router = express.Router();
 
 router.use(authMiddleware);
-
-router.post("/:analysisId/generate", generateQuestions);
-
+//generate interview question
+router.post("/:analysisId/generate", aiLimiter, generateQuestions);
+//get interview question
 router.get("/:analysisId/questions", getQuestions);
-
-router.post("/question/:questionId/answer", submitAnswer);
+//submit answer
+router.post("/question/:questionId/answer", aiLimiter, submitAnswer);
 
 export default router;

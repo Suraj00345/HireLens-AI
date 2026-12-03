@@ -1,22 +1,24 @@
-import { Response } from "express";
+import { Response, NextFunction } from "express";
 
-import Chat from "../models/Chat.js";
+import Chat from "../models/Chat";
 import ResumeAnalysis from "../models/ResumeAnalysis";
 
+import { AppError } from "../middleware/error.middleware";
 import { AuthRequest } from "../middleware/auth.middleware";
+
 import { chatWithAI } from "../services/gemini.service";
 
-
-//send message to AI
-export const sendMessage = async (req: AuthRequest, res: Response) => {
+// Send message to AI
+export const sendMessage = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { analysisId, message } = req.body;
 
     if (!analysisId || !message?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Analysis ID and Messsage are required",
-      });
+      throw new AppError("Analysis ID and message are required", 400);
     }
 
     const analysis = await ResumeAnalysis.findOne({
@@ -25,26 +27,23 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
-    // get previous conversation
-    const previousMessage = await Chat.find({
+    // Get previous conversation
+    const previousMessages = await Chat.find({
       userId: req.user?.id,
       analysisId,
     })
       .sort({ createdAt: 1 })
       .limit(20);
 
-    const history = previousMessage.map((item) => ({
+    const history = previousMessages.map((item) => ({
       role: item.role,
-      content: "item.content",
+      content: item.content,
     }));
 
-    //save user message
+    // Save user message
     const userMessage = await Chat.create({
       userId: req.user?.id,
       analysisId,
@@ -52,14 +51,14 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
       content: message.trim(),
     });
 
-    //generate AI response
+    // Generate AI response
     const aiResponse = await chatWithAI(
       analysis.resumeText,
       message.trim(),
       history,
     );
 
-    //save AI response
+    // Save AI response
     const assistantMessage = await Chat.create({
       userId: req.user?.id,
       analysisId,
@@ -76,17 +75,16 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
       },
     });
   } catch (error) {
-    console.error("Chat error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to generate AI response",
-    });
+    next(error);
   }
 };
 
-//get chat history
-export const getChatHistory = async (req: AuthRequest, res: Response) => {
+// Get chat history
+export const getChatHistory = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { analysisId } = req.params;
 
@@ -96,10 +94,7 @@ export const getChatHistory = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
     const messages = await Chat.find({
@@ -113,15 +108,16 @@ export const getChatHistory = async (req: AuthRequest, res: Response) => {
       messages,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch chat history",
-    });
+    next(error);
   }
 };
 
 // Clear chat history
-export const clearChatHistory = async (req: AuthRequest, res: Response) => {
+export const clearChatHistory = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { analysisId } = req.params;
 
@@ -131,10 +127,7 @@ export const clearChatHistory = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
     await Chat.deleteMany({
@@ -147,9 +140,6 @@ export const clearChatHistory = async (req: AuthRequest, res: Response) => {
       message: "Chat history cleared successfully",
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to clear chat history",
-    });
+    next(error);
   }
 };

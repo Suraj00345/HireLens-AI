@@ -1,8 +1,7 @@
-import dotenv from 'dotenv';
-dotenv.config();
+import "dotenv/config";
 
-import app from './app';
-import connectDB from './config/db';
+import app from "./app";
+import connectDB from "./config/db";
 
 const PORT = process.env.PORT || 5000;
 
@@ -17,7 +16,7 @@ const startServer = async (): Promise<void> => {
       console.log(`API URL: http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error('Server startup failed:', error);
+    console.error("Server startup failed:", error);
     process.exit(1);
   }
 };

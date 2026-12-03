@@ -1,8 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
-
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY!,
-});
+import ai from "../config/gemini";
 
 const MODEL = "gemini-2.5-flash";
 
@@ -247,5 +243,3 @@ Rules:
 
   return JSON.parse(response.text || "{}");
 };
-
-

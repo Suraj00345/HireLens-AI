@@ -1,6 +1,5 @@
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import path from "path";
 import morgan from "morgan";
 
@@ -9,9 +8,12 @@ import resumeRoutes from "./routes/resume.routes";
 import chatRoutes from "./routes/chat.routes";
 import interviewRoutes from "./routes/interview.routes";
 
-dotenv.config();
+import { generalLimiter } from "./middleware/rateLimit.middleware";
 
 const app = express();
+
+//HTTP request logger
+app.use(morgan("dev"));
 
 app.use(
   cors({
@@ -20,8 +22,8 @@ app.use(
   }),
 );
 
-//HTTP request logger
-app.use(morgan("dev"));
+//apply to all API routes
+app.use("/api", generalLimiter);
 
 // Built-in body parsers
 app.use(express.json());

@@ -1,8 +1,9 @@
-import { Response } from "express";
+import { Response, NextFunction } from "express";
 
 import InterviewQuestion from "../models/InterviewQuestion";
 import ResumeAnalysis from "../models/ResumeAnalysis";
 
+import { AppError } from "../middleware/error.middleware";
 import { AuthRequest } from "../middleware/auth.middleware";
 
 import {
@@ -11,7 +12,11 @@ import {
 } from "../services/gemini.service";
 
 // Generate interview questions
-export const generateQuestions = async (req: AuthRequest, res: Response) => {
+export const generateQuestions = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { analysisId } = req.params;
 
@@ -21,10 +26,7 @@ export const generateQuestions = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
     // Generate questions using Gemini
@@ -34,7 +36,7 @@ export const generateQuestions = async (req: AuthRequest, res: Response) => {
     );
 
     if (!Array.isArray(result.questions)) {
-      throw new Error("Invalid AI response");
+      throw new AppError("Invalid AI response", 502);
     }
 
     // Save generated questions
@@ -56,17 +58,16 @@ export const generateQuestions = async (req: AuthRequest, res: Response) => {
       questions,
     });
   } catch (error) {
-    console.error("Interview generation error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to generate interview questions",
-    });
+    next(error);
   }
 };
 
 // Get interview questions
-export const getQuestions = async (req: AuthRequest, res: Response) => {
+export const getQuestions = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { analysisId } = req.params;
 
@@ -76,10 +77,7 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
     const questions = await InterviewQuestion.find({
@@ -92,33 +90,28 @@ export const getQuestions = async (req: AuthRequest, res: Response) => {
       questions,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch interview questions",
-    });
+    next(error);
   }
 };
 
 // Submit and evaluate answer
-export const submitAnswer = async (req: AuthRequest, res: Response) => {
+export const submitAnswer = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { questionId } = req.params;
     const { answer } = req.body;
 
     if (!answer?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Answer is required",
-      });
+      throw new AppError("Answer is required", 400);
     }
 
     const question = await InterviewQuestion.findById(questionId);
 
     if (!question) {
-      return res.status(404).json({
-        success: false,
-        message: "Interview question not found",
-      });
+      throw new AppError("Interview question not found", 404);
     }
 
     const analysis = await ResumeAnalysis.findOne({
@@ -127,10 +120,7 @@ export const submitAnswer = async (req: AuthRequest, res: Response) => {
     });
 
     if (!analysis) {
-      return res.status(404).json({
-        success: false,
-        message: "Resume analysis not found",
-      });
+      throw new AppError("Resume analysis not found", 404);
     }
 
     const evaluation = await evaluateInterviewAnswer(
@@ -142,7 +132,7 @@ export const submitAnswer = async (req: AuthRequest, res: Response) => {
     const score = Number(evaluation.score);
 
     if (!Number.isInteger(score) || score < 0 || score > 100) {
-      throw new Error("Invalid interview evaluation score");
+      throw new AppError("Invalid interview evaluation score", 502);
     }
 
     question.userAnswer = answer.trim();
@@ -156,11 +146,6 @@ export const submitAnswer = async (req: AuthRequest, res: Response) => {
       evaluation,
     });
   } catch (error) {
-    console.error("Answer evaluation error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to evaluate answer",
-    });
+    next(error);
   }
 };

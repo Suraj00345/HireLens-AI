@@ -5,8 +5,9 @@ import ResumeAnalysis from "../models/ResumeAnalysis";
 import InterviewQuestion from "../models/InterviewQuestion";
 
 import { AuthRequest } from "../middleware/auth.middleware";
-import extractResumeText from "../services/resumeParser.service";
 import { AppError } from "../middleware/error.middleware";
+
+import extractResumeText from "../services/resumeParser.service";
 
 import {
   analyzeResume,
