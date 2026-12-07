@@ -1,0 +1,228 @@
+import { useState } from "react";
+import { Sparkles, Send, ChevronDown, ChevronUp } from "lucide-react";
+import api from "../services/api";
+
+type Question = {
+  _id: string;
+  question: string;
+  suggestedAnswer: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  userAnswer?: string;
+  evaluation?: {
+    score?: number;
+    rating?: string;
+    feedback?: string;
+    strengths?: string[];
+    improvements?: string[];
+    idealAnswer?: string;
+  };
+};
+
+export default function InterviewPreparation() {
+  const [analysisId, setAnalysisId] = useState("");
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const loadQuestions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setQuestions([]);
+    if (!analysisId.trim()) {
+      setError("Enter an analysis ID.");
+      return;
+    }
+    try {
+      setLoading(true);
+      const { data } = await api.post(
+        `/interview/${analysisId.trim()}/generate`,
+      );
+      setQuestions(data.questions || data.data || []);
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ||
+          "Could not generate interview questions.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitAnswer = async (q: Question) => {
+    const answer = answers[q._id]?.trim();
+    if (!answer) {
+      setError("Write your answer before submitting.");
+      return;
+    }
+    try {
+      setBusy(q._id);
+      setError("");
+      const { data } = await api.post(`/interview/question/${q._id}/answer`, {
+        answer,
+      });
+      const evaluation = data.evaluation || data.result || data;
+      setQuestions((old) =>
+        old.map((item) =>
+          item._id === q._id
+            ? { ...item, userAnswer: answer, evaluation }
+            : item,
+        ),
+      );
+      setExpanded(q._id);
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message || "Could not evaluate your answer.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-7">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-brown">
+          Practice room
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-semibold text-forest md:text-4xl">
+          Interview preparation
+        </h1>
+        <p className="mt-2 text-sm text-brown">
+          Generate questions based on your resume and target role, then get AI
+          feedback.
+        </p>
+      </div>
+      <form
+        onSubmit={loadQuestions}
+        className="rounded-2xl border border-border bg-surface p-5"
+      >
+        <label className="mb-2 block text-sm font-semibold text-forest">
+          Resume analysis ID
+        </label>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            value={analysisId}
+            onChange={(e) => setAnalysisId(e.target.value)}
+            placeholder="Paste your analysis ID"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-white px-4 py-3 text-sm outline-none focus:border-forest"
+          />
+          <button
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-cream disabled:opacity-60"
+          >
+            <Sparkles size={17} />
+            {loading ? "Generating…" : "Generate questions"}
+          </button>
+        </div>
+      </form>
+      {error && (
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
+      )}
+      <div className="space-y-4">
+        {questions.map((q, i) => (
+          <article
+            key={q._id}
+            className="rounded-2xl border border-border bg-surface p-5 md:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-mutedBrown">
+                Question {i + 1}
+              </span>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${q.difficulty === "Easy" ? "bg-green-100 text-green-800" : q.difficulty === "Hard" ? "bg-red-100 text-red-700" : "bg-sand text-brown"}`}
+              >
+                {q.difficulty}
+              </span>
+            </div>
+            <h2 className="mt-3 font-semibold leading-7 text-forest">
+              {q.question}
+            </h2>
+            <textarea
+              value={answers[q._id] ?? q.userAnswer ?? ""}
+              onChange={(e) =>
+                setAnswers((old) => ({ ...old, [q._id]: e.target.value }))
+              }
+              rows={4}
+              placeholder="Write your answer here…"
+              className="mt-4 w-full rounded-xl border border-border bg-white px-4 py-3 text-sm leading-6 outline-none focus:border-forest"
+            />
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button
+                onClick={() => submitAnswer(q)}
+                disabled={busy === q._id}
+                className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-cream disabled:opacity-60"
+              >
+                <Send size={15} />
+                {busy === q._id ? "Evaluating…" : "Evaluate answer"}
+              </button>
+              <button
+                onClick={() => setExpanded(expanded === q._id ? null : q._id)}
+                className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-brown"
+              >
+                {expanded === q._id ? "Hide" : "Show"} suggested answer{" "}
+                {expanded === q._id ? (
+                  <ChevronUp size={16} />
+                ) : (
+                  <ChevronDown size={16} />
+                )}
+              </button>
+            </div>
+            {expanded === q._id && (
+              <div className="mt-4 rounded-xl bg-cream p-4">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-brown">
+                  Suggested answer
+                </p>
+                <p className="whitespace-pre-wrap text-sm leading-7 text-brown">
+                  {q.suggestedAnswer}
+                </p>
+              </div>
+            )}
+            {q.evaluation && (
+              <div className="mt-4 rounded-xl bg-[#E8EFE8] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-forest">AI evaluation</p>
+                  <span className="font-display text-2xl font-semibold text-forest">
+                    {q.evaluation.score ?? "—"}/100
+                  </span>
+                </div>
+                {q.evaluation.rating && (
+                  <p className="mt-1 text-sm font-medium text-forest">
+                    {q.evaluation.rating}
+                  </p>
+                )}
+                {q.evaluation.feedback && (
+                  <p className="mt-3 text-sm leading-6 text-forest">
+                    {q.evaluation.feedback}
+                  </p>
+                )}
+                {q.evaluation.strengths?.map((s, i) => (
+                  <p key={i} className="mt-2 text-sm text-forest">
+                    ✓ {s}
+                  </p>
+                ))}
+                {q.evaluation.improvements?.map((s, i) => (
+                  <p key={i} className="mt-2 text-sm text-brown">
+                    ↗ {s}
+                  </p>
+                ))}
+                {q.evaluation.idealAnswer && (
+                  <div className="mt-3 border-t border-forest/15 pt-3">
+                    <p className="mb-1 text-xs font-bold uppercase">
+                      A stronger answer
+                    </p>
+                    <p className="whitespace-pre-wrap text-sm leading-6 text-forest">
+                      {q.evaluation.idealAnswer}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}

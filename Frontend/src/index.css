@@ -1,1 +1,44 @@
+@import url("https://googleapis.com");
 @import "tailwindcss";
+
+@theme {
+  /* Custom Colors */
+  --color-cream: #f2ede2;
+  --color-surface: #faf8f2;
+  --color-forest: #173d32;
+  --color-forestLight: #235748;
+  --color-sand: #e5dec9;
+  --color-brown: #5c5346;
+  --color-mutedBrown: #8c8274;
+  --color-border: #dfd8c8;
+
+  /* Custom Fonts */
+  --font-sans: "Inter", sans-serif;
+  --font-display: "Playfair Display", serif;
+
+  /* Custom Shadows */
+  --shadow-soft: 0 20px 50px -15px rgba(23, 61, 50, 0.12);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f2ede2;
+    color: #292d27;
+    font-family: "Inter", sans-serif;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+}
+
+::selection {
+  background: #173d32;
+  color: #faf8f2;
+}
