@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Sparkles, Copy, Check } from "lucide-react";
 import api from "../services/api";

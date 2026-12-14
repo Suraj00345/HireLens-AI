@@ -1,4 +1,4 @@
-import { Bell, Menu } from "lucide-react";
+import { Bell} from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 
 const Navbar = () => {
