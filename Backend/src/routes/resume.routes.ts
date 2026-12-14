@@ -1,11 +1,11 @@
 import express from "express";
-import upload from "../middleware/upload.middleware";
-import authMiddleware from "../middleware/auth.middleware";
+import upload from "../middleware/upload.middleware.js";
+import authMiddleware from "../middleware/auth.middleware.js";
 import {
   generalLimiter,
   aiLimiter,
   uploadLimiter,
-} from "../middleware/rateLimit.middleware";
+} from "../middleware/rateLimit.middleware.js";
 
 import {
   analyzeResumeController,
@@ -14,7 +14,7 @@ import {
   getResumeHistory,
   deleteResumeAnalysis,
   improveResumeController,
-} from "../controllers/resume.controller";
+} from "../controllers/resume.controller.js";
 
 const router = express.Router();
 

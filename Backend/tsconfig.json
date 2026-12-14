@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "src/models/Chat.ts", "src/models/InterviewQuestion.ts", "src/models/ResumeAnalysis.ts", "src/models/User.ts"]
 }

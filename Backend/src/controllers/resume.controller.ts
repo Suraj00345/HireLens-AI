@@ -1,19 +1,19 @@
 import { NextFunction, Response } from "express";
 import fs from "fs/promises";
 
-import ResumeAnalysis from "../models/ResumeAnalysis";
-import InterviewQuestion from "../models/InterviewQuestion";
+import ResumeAnalysis from "../models/ResumeAnalysis.js";
+import InterviewQuestion from "../models/InterviewQuestion.js";
 
-import { AuthRequest } from "../middleware/auth.middleware";
-import { AppError } from "../middleware/error.middleware";
+import { AuthRequest } from "../middleware/auth.middleware.js";
+import { AppError } from "../middleware/error.middleware.js";
 
-import extractResumeText from "../services/resumeParser.service";
+import extractResumeText from "../services/resumeParser.service.js";
 
 import {
   analyzeResume,
   improveResume,
   generateInterviewQuestions,
-} from "../services/gemini.service";
+} from "../services/gemini.service.js";
 
 // Analyze resume
 export const analyzeResumeController = async (

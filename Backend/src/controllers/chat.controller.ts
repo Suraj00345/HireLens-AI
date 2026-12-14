@@ -1,12 +1,12 @@
 import { Response, NextFunction } from "express";
 
-import Chat from "../models/Chat";
-import ResumeAnalysis from "../models/ResumeAnalysis";
+import Chat from "../models/Chat.js";
+import ResumeAnalysis from "../models/ResumeAnalysis.js";
 
-import { AppError } from "../middleware/error.middleware";
-import { AuthRequest } from "../middleware/auth.middleware";
+import { AppError } from "../middleware/error.middleware.js";
+import { AuthRequest } from "../middleware/auth.middleware.js";
 
-import { chatWithAI } from "../services/gemini.service";
+import { chatWithAI } from "../services/gemini.service.js";
 
 // Send message to AI
 export const sendMessage = async (

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import User from "../models/User";
+import User from "../models/User.js";
 
 //  Extend Express's default Request type to include authenticated user details
 export interface AuthRequest extends Request {

@@ -3,12 +3,12 @@ import cors from "cors";
 import path from "path";
 import morgan from "morgan";
 
-import authRoutes from "./routes/auth.routes";
-import resumeRoutes from "./routes/resume.routes";
-import chatRoutes from "./routes/chat.routes";
-import interviewRoutes from "./routes/interview.routes";
+import authRoutes from "./routes/auth.routes.js";
+import resumeRoutes from "./routes/resume.routes.js";
+import chatRoutes from "./routes/chat.routes.js";
+import interviewRoutes from "./routes/interview.routes.js";
 
-import { generalLimiter } from "./middleware/rateLimit.middleware";
+import { generalLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 

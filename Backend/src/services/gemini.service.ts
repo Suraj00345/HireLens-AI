@@ -1,4 +1,4 @@
-import ai from "../config/gemini";
+import ai from "../config/gemini.js";
 
 const MODEL = "gemini-3.5-flash-lite";
 

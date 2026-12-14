@@ -1,15 +1,15 @@
 import { Response, NextFunction } from "express";
 
-import InterviewQuestion from "../models/InterviewQuestion";
-import ResumeAnalysis from "../models/ResumeAnalysis";
+import InterviewQuestion from "../models/InterviewQuestion.js";
+import ResumeAnalysis from "../models/ResumeAnalysis.js";
 
-import { AppError } from "../middleware/error.middleware";
-import { AuthRequest } from "../middleware/auth.middleware";
+import { AppError } from "../middleware/error.middleware.js";
+import { AuthRequest } from "../middleware/auth.middleware.js";
 
 import {
   generateInterviewQuestions,
   evaluateInterviewAnswer,
-} from "../services/gemini.service";
+} from "../services/gemini.service.js";
 
 // Generate interview questions
 export const generateQuestions = async (

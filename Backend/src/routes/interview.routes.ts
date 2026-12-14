@@ -1,11 +1,11 @@
 import express from "express";
-import authMiddleware from "../middleware/auth.middleware";
-import { aiLimiter } from "../middleware/rateLimit.middleware";
+import authMiddleware from "../middleware/auth.middleware.js";
+import { aiLimiter } from "../middleware/rateLimit.middleware.js";
 import {
   generateQuestions,
   getQuestions,
   submitAnswer,
-} from "../controllers/interview.controller";
+} from "../controllers/interview.controller.js";
 
 const router = express.Router();
 

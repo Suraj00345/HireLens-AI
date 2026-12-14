@@ -1,11 +1,11 @@
 import express from "express";
-import { register, login, getMe } from "../controllers/auth.controller";
+import { register, login, getMe } from "../controllers/auth.controller.js";
 import {
   loginValidation,
   signupValidation,
-} from "../middleware/authValidation.middleware";
-import authMiddleware from "../middleware/auth.middleware";
-import { authLimiter } from "../middleware/rateLimit.middleware";
+} from "../middleware/authValidation.middleware.js";
+import authMiddleware from "../middleware/auth.middleware.js";
+import { authLimiter } from "../middleware/rateLimit.middleware.js";
 
 const router = express.Router();
 

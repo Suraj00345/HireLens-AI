@@ -1,11 +1,11 @@
 import express from "express";
-import authMiddleware from "../middleware/auth.middleware";
-import { aiLimiter } from "../middleware/rateLimit.middleware";
+import authMiddleware from "../middleware/auth.middleware.js";
+import { aiLimiter } from "../middleware/rateLimit.middleware.js";
 import {
   sendMessage,
   getChatHistory,
   clearChatHistory,
-} from "../controllers/chat.controller";
+} from "../controllers/chat.controller.js";
 
 const router = express.Router();
 
