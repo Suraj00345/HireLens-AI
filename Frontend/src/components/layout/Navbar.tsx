@@ -1,4 +1,3 @@
-import { Bell} from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 
 const Navbar = () => {
@@ -16,10 +15,6 @@ const Navbar = () => {
       </div>
 
       <div className="flex items-center gap-4">
-        <button className="rounded-full border border-border p-2 text-brown hover:bg-cream">
-          <Bell size={19} />
-        </button>
-
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-forest font-semibold text-cream">
           {user?.name?.charAt(0).toUpperCase() || "U"}
         </div>

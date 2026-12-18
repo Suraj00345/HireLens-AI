@@ -83,12 +83,21 @@ export default function History() {
                 className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-forest">{item.jobRole}</p>
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <p className="truncate font-semibold text-forest">
+                      {item.jobRole}
+                    </p>
+                    <span className="text-mutedBrown/50">·</span>
+                    <p className="shrink-0 font-mono text-s text-mutedBrown">
+                      {item._id}
+                    </p>
+                  </div>
                   <p className="mt-1 truncate text-xs text-mutedBrown">
                     {item.fileName || "Resume"} ·{" "}
                     {new Date(item.createdAt).toLocaleString()}
                   </p>
                 </div>
+
                 <div className="flex items-center gap-3">
                   <span className="rounded-lg bg-sand px-3 py-2 text-sm font-semibold text-forest">
                     ATS {item.atsScore}%

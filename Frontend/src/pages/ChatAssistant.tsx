@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Send, Bot, User, Trash2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
@@ -8,6 +8,52 @@ type Message = {
   role: "user" | "assistant";
   content: string;
   createdAt?: string;
+};
+
+const extractAssistantText = (data: any): string | null => {
+  if (!data || typeof data !== "object") return null;
+
+  const keys = [
+    "assistantMessage",
+    "assistantResponse",
+    "aiResponse",
+    "reply",
+    "response",
+    "replyText",
+    "content",
+    "text",
+  ];
+
+  const extract = (obj: any, depth = 0): string | null => {
+    if (!obj || typeof obj !== "object" || depth > 4) return null;
+
+    for (const key of keys) {
+      const value = obj[key];
+
+      if (typeof value === "string" && value.trim()) {
+        return value.trim();
+      }
+
+      if (value && typeof value === "object") {
+        if (typeof value.content === "string" && value.content.trim()) {
+          return value.content.trim();
+        }
+
+        const nested = extract(value, depth + 1);
+        if (nested) return nested;
+      }
+    }
+
+    // Check common nested response containers.
+    for (const key of ["data", "result", "chat"]) {
+      const nested = extract(obj[key], depth + 1);
+      if (nested) return nested;
+    }
+
+    return null;
+  };
+
+  return extract(data);
 };
 
 export default function ChatAssistant() {
@@ -24,6 +70,27 @@ export default function ChatAssistant() {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
+  const fetchHistory = useCallback(async (id: string) => {
+    const { data } = await api.get(`/chat/${id.trim()}`);
+    const list = Array.isArray(data)
+      ? data
+      : data.messages || data.data?.messages || data.data || [];
+    setMessages(Array.isArray(list) ? list : []);
+  }, []);
+
+  useEffect(() => {
+    const id = params.get("analysisId")?.trim();
+    if (!id) return;
+    setAnalysisId(id);
+    setError("");
+    setInitialLoading(true);
+    fetchHistory(id)
+      .catch((err: any) => {
+        setError(err.response?.data?.message || "Could not load chat history.");
+      })
+      .finally(() => setInitialLoading(false));
+  }, [params, fetchHistory]);
+
   const loadHistory = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -34,8 +101,7 @@ export default function ChatAssistant() {
     }
     try {
       setInitialLoading(true);
-      const { data } = await api.get(`/chat/${analysisId.trim()}`);
-      setMessages(data.messages || data.data || []);
+      await fetchHistory(analysisId);
     } catch (err: any) {
       setError(err.response?.data?.message || "Could not load chat history.");
     } finally {
@@ -45,21 +111,63 @@ export default function ChatAssistant() {
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || !analysisId.trim() || loading) return;
+
+    const trimmedId = analysisId.trim();
     const message = input.trim();
+
+    if (!message || !trimmedId || loading) return;
+
     setInput("");
     setError("");
+
+    // Show user message immediately.
     setMessages((old) => [...old, { role: "user", content: message }]);
+
     try {
       setLoading(true);
-      const { data } = await api.post("/chat/message", { analysisId, message });
-      const assistant = data.assistantMessage || data.message || data.reply;
-      if (assistant?.content) setMessages((old) => [...old, assistant]);
-      else if (typeof assistant === "string")
+
+      const { data } = await api.post("/chat/message", {
+        analysisId: trimmedId,
+        message,
+      });
+
+      console.log("CHAT API RESPONSE:", data);
+
+      // If backend returns the updated conversation.
+      const fullList =
+        data?.messages || data?.data?.messages || data?.chat?.messages;
+
+      if (Array.isArray(fullList)) {
+        setMessages(fullList);
+        return;
+      }
+
+      // Extract the actual AI response.
+      const replyText = extractAssistantText(data);
+
+      if (replyText) {
         setMessages((old) => [
           ...old,
-          { role: "assistant", content: assistant },
+          { role: "assistant", content: replyText },
         ]);
+      } else {
+        // If the response isn't included, fetch saved history.
+        const historyResponse = await api.get(`/chat/${trimmedId}`);
+        const historyData = historyResponse.data;
+
+        const history = Array.isArray(historyData)
+          ? historyData
+          : historyData?.messages ||
+            historyData?.data?.messages ||
+            historyData?.data ||
+            [];
+
+        if (Array.isArray(history)) {
+          setMessages(history);
+        } else {
+          setError("AI replied, but the conversation could not be refreshed.");
+        }
+      }
     } catch (err: any) {
       setError(err.response?.data?.message || "Message could not be sent.");
     } finally {
@@ -68,9 +176,10 @@ export default function ChatAssistant() {
   };
 
   const clear = async () => {
-    if (!analysisId || !window.confirm("Clear this conversation?")) return;
+    if (!analysisId.trim() || !window.confirm("Clear this conversation?"))
+      return;
     try {
-      await api.delete(`/chat/${analysisId}`);
+      await api.delete(`/chat/${analysisId.trim()}`);
       setMessages([]);
     } catch (err: any) {
       setError(err.response?.data?.message || "Could not clear chat.");
@@ -173,10 +282,10 @@ export default function ChatAssistant() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask something about your resume…"
             className="min-w-0 flex-1 rounded-xl bg-cream px-4 py-3 text-sm outline-none focus:ring-1 focus:ring-forest"
-            disabled={!analysisId}
+            disabled={!analysisId.trim()}
           />
           <button
-            disabled={!analysisId || !input.trim() || loading}
+            disabled={!analysisId.trim() || !input.trim() || loading}
             className="rounded-xl bg-forest px-4 text-cream disabled:opacity-40"
           >
             <Send size={18} />
