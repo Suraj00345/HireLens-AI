@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles, Send, ChevronDown, ChevronUp } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 import api from "../services/api";
 import VoiceAnswer from "../components/VoiceAnswer";
@@ -29,7 +29,6 @@ export default function InterviewPreparation() {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   // Generate interview questions
@@ -64,14 +63,6 @@ export default function InterviewPreparation() {
     }
   };
 
-  // Handle manual answer changes
-  const handleAnswerChange = (questionId: string, answer: string) => {
-    setAnswers((old) => ({
-      ...old,
-      [questionId]: answer,
-    }));
-  };
-
   // Handle voice answer evaluation
   const handleVoiceEvaluation = (
     questionId: string,
@@ -98,58 +89,6 @@ export default function InterviewPreparation() {
     }));
 
     setError("");
-  };
-
-  // Submit manual answer
-  const submitAnswer = async (q: Question) => {
-    const answer = (answers[q._id] ?? q.userAnswer ?? "").trim();
-
-    if (!answer) {
-      setError("Write your answer before submitting.");
-      return;
-    }
-
-    try {
-      setBusy(q._id);
-      setError("");
-
-      const { data } = await api.post(`/interview/question/${q._id}/answer`, {
-        answer,
-      });
-
-      const evaluation: Evaluation =
-        data.evaluation || data.result || data.data || data;
-
-      setQuestions((old) =>
-        old.map((item) =>
-          item._id === q._id
-            ? {
-                ...item,
-                userAnswer: answer,
-                evaluation,
-              }
-            : item,
-        ),
-      );
-
-      setAnswers((old) => ({
-        ...old,
-        [q._id]: answer,
-      }));
-
-      setExpanded(q._id);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Could not evaluate your answer.",
-      );
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  // Toggle suggested answer
-  const toggleSuggestedAnswer = (questionId: string) => {
-    setExpanded((old) => (old === questionId ? null : questionId));
   };
 
   return (
@@ -234,48 +173,6 @@ export default function InterviewPreparation() {
             <h2 className="mt-3 font-semibold leading-7 text-forest">
               {q.question}
             </h2>
-
-            {/* Manual Answer */}
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-semibold text-forest">
-                Write your answer
-              </label>
-
-              <textarea
-                value={answers[q._id] ?? q.userAnswer ?? ""}
-                onChange={(e) => handleAnswerChange(q._id, e.target.value)}
-                rows={4}
-                placeholder="Write your answer here…"
-                className="w-full rounded-xl border border-border bg-white px-4 py-3 text-sm leading-6 outline-none focus:border-forest"
-              />
-            </div>
-
-            {/* Manual Answer Actions */}
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => submitAnswer(q)}
-                disabled={busy === q._id}
-                className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-cream disabled:opacity-60"
-              >
-                <Send size={15} />
-
-                {busy === q._id ? "Evaluating…" : "Evaluate answer"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => toggleSuggestedAnswer(q._id)}
-                className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-brown"
-              >
-                {expanded === q._id ? "Hide" : "Show"} suggested answer
-                {expanded === q._id ? (
-                  <ChevronUp size={16} />
-                ) : (
-                  <ChevronDown size={16} />
-                )}
-              </button>
-            </div>
 
             {/* Voice Answer Component */}
             <VoiceAnswer

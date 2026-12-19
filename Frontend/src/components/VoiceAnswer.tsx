@@ -25,7 +25,6 @@ interface VoiceAnswerProps {
 export default function VoiceAnswer({
   questionId,
   questionText,
-  initialAnswer = "",
   onEvaluation,
 }: VoiceAnswerProps) {
   const [language, setLanguage] = useState<SpeechLanguage>("en-IN");
@@ -49,6 +48,14 @@ export default function VoiceAnswer({
   const handleStart = () => {
     setEvaluation(null);
     setSubmitError("");
+
+    if (!window.isSecureContext) {
+      setSubmitError(
+        "Microphone requires HTTPS or localhost. Open the secure website and try again.",
+      );
+      return;
+    }
+
     startListening(language);
   };
 
