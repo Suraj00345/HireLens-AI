@@ -13,8 +13,8 @@ type Result = {
   _id: string;
   jobRole: string;
   atsScore: number;
-  jobMatchPercentage?: number;
   aiResult?: {
+    jobMatchPercentage?: number;
     summary?: string;
     strengths?: string[];
     weaknesses?: string[];
@@ -49,6 +49,7 @@ export default function AnalysisResult() {
 
   const ai = result.aiResult || {};
   const score = Number(result.atsScore || 0);
+  const jobMatchScore = Number(ai.jobMatchPercentage || 0);
 
   return (
     <div className="space-y-7">
@@ -93,7 +94,7 @@ export default function AnalysisResult() {
         </div>
         <Metric
           title="Job match"
-          value={`${result.jobMatchPercentage ?? "—"}%`}
+          value={`${jobMatchScore ?? "—"}%`}
           note="AI-estimated role alignment"
         />
         <Metric
